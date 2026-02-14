@@ -15,19 +15,19 @@ class OwnerController extends Controller
         }
 
         $todayRevenue = Transaksi::whereDate('waktu_keluar', today())
-            ->whereNotNull('waktu_keluar')
-            ->sum('total_bayar');
+            ->where('status', 'selesai')
+            ->sum('biaya_total');
 
         $monthRevenue = Transaksi::whereMonth('waktu_keluar', Carbon::now()->month)
             ->whereYear('waktu_keluar', Carbon::now()->year)
-            ->whereNotNull('waktu_keluar')
-            ->sum('total_bayar');
+            ->where('status', 'selesai')
+            ->sum('biaya_total');
 
         $yearRevenue = Transaksi::whereYear('waktu_keluar', Carbon::now()->year)
-            ->whereNotNull('waktu_keluar')
-            ->sum('total_bayar');
+            ->where('status', 'selesai')
+            ->sum('biaya_total');
 
-        $totalTransactions = Transaksi::whereNotNull('waktu_keluar')->count();
+        $totalTransactions = Transaksi::where('status', 'selesai')->count();
 
         return view('owner.dashboard', compact(
             'todayRevenue', 'monthRevenue', 'yearRevenue', 'totalTransactions'

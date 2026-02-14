@@ -15,12 +15,12 @@ class RekapController extends Controller
             return redirect()->route('login');
         }
 
-        $transaksis = Transaksi::with(['kendaraan', 'areaParkir', 'petugas'])
-            ->whereNotNull('waktu_keluar')
+        $transaksis = Transaksi::with(['kendaraan', 'areaParkir', 'user'])
+            ->where('status', 'selesai')
             ->orderBy('waktu_keluar', 'desc')
             ->paginate(15);
 
-        $totalRevenue = $transaksis->sum('total_bayar');
+        $totalRevenue = Transaksi::where('status', 'selesai')->sum('biaya_total');
 
         return view('owner.rekap.index', compact('transaksis', 'totalRevenue'));
     }
@@ -31,8 +31,8 @@ class RekapController extends Controller
             return redirect()->route('login');
         }
 
-        $query = Transaksi::with(['kendaraan', 'areaParkir', 'petugas'])
-            ->whereNotNull('waktu_keluar');
+        $query = Transaksi::with(['kendaraan', 'areaParkir', 'user'])
+            ->where('status', 'selesai');
 
         if ($request->filled('start_date')) {
             $query->whereDate('waktu_keluar', '>=', $request->start_date);
@@ -61,7 +61,7 @@ class RekapController extends Controller
         }
 
         $transaksis = $query->orderBy('waktu_keluar', 'desc')->paginate(15);
-        $totalRevenue = $query->sum('total_bayar');
+        $totalRevenue = $query->sum('biaya_total');
 
         return view('owner.rekap.index', compact('transaksis', 'totalRevenue'));
     }

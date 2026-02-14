@@ -21,11 +21,11 @@ class AdminController extends Controller
         $totalUsers = User::count();
         $totalAreas = AreaParkir::count();
         $totalKendaraan = Kendaraan::count();
-        $totalTransaksi = Transaksi::whereNotNull('waktu_keluar')->count();
-        $activeParking = Transaksi::whereNull('waktu_keluar')->count();
-        $todayRevenue = Transaksi::whereDate('created_at', today())
-            ->whereNotNull('waktu_keluar')
-            ->sum('total_bayar');
+        $totalTransaksi = Transaksi::where('status', 'selesai')->count();
+        $activeParking = Transaksi::where('status', 'aktif')->count();
+        $todayRevenue = Transaksi::whereDate('waktu_keluar', today())
+            ->where('status', 'selesai')
+            ->sum('biaya_total');
 
         return view('admin.dashboard', compact(
             'totalUsers', 'totalAreas', 'totalKendaraan', 
@@ -52,13 +52,13 @@ class AdminController extends Controller
         $user = User::findOrFail(session('user_id'));
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'nama_lengkap' => 'required|string|max:255',
+            'username' => 'required|string|max:255|unique:tb_user,username,' . $user->id_user . ',id_user',
             'password' => 'nullable|min:6|confirmed'
         ]);
 
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
+        $user->nama_lengkap = $validated['nama_lengkap'];
+        $user->username = $validated['username'];
         
         if ($request->filled('password')) {
             $user->password = Hash::make($validated['password']);
@@ -66,7 +66,7 @@ class AdminController extends Controller
 
         $user->save();
 
-        session(['user_name' => $user->name, 'user_email' => $user->email]);
+        session(['user_name' => $user->nama_lengkap, 'username' => $user->username]);
 
         return redirect()->route('admin.profile')->with('success', 'Profile berhasil diupdate');
     }

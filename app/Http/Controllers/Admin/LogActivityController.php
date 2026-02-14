@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\LogActivity;
+use App\Models\LogAktivitas;
 
 class LogActivityController extends Controller
 {
@@ -13,8 +13,8 @@ class LogActivityController extends Controller
             return redirect()->route('login');
         }
 
-        $logs = LogActivity::with('user')
-            ->orderBy('created_at', 'desc')
+        $logs = LogAktivitas::with('user')
+            ->orderBy('waktu_aktivitas', 'desc')
             ->paginate(20);
 
         return view('admin.log.index', compact('logs'));

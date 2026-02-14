@@ -6,11 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class User extends Model
 {
+    protected $table = 'tb_user';
+    protected $primaryKey = 'id_user';
+
     protected $fillable = [
-        'name',
-        'email',
+        'nama_lengkap',
+        'username',
         'password',
-        'role'
+        'role',
+        'status_aktif'
     ];
 
     protected $hidden = [
@@ -18,16 +22,21 @@ class User extends Model
     ];
 
     protected $casts = [
-        'email_verified_at' => 'datetime'
+        'status_aktif' => 'boolean'
     ];
 
-    public function logActivities()
+    public function kendaraans()
     {
-        return $this->hasMany(LogActivity::class);
+        return $this->hasMany(Kendaraan::class, 'id_user', 'id_user');
     }
 
     public function transaksis()
     {
-        return $this->hasMany(Transaksi::class, 'petugas_id');
+        return $this->hasMany(Transaksi::class, 'id_user', 'id_user');
+    }
+
+    public function logAktivitas()
+    {
+        return $this->hasMany(LogAktivitas::class, 'id_user', 'id_user');
     }
 }

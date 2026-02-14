@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kendaraan;
-use App\Models\LogActivity;
+use App\Models\User;
+use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 
 class KendaraanController extends Controller
@@ -15,7 +16,7 @@ class KendaraanController extends Controller
             return redirect()->route('login');
         }
 
-        $kendaraans = Kendaraan::orderBy('created_at', 'desc')->paginate(15);
+        $kendaraans = Kendaraan::with('user')->orderBy('created_at', 'desc')->paginate(15);
         return view('admin.kendaraan.index', compact('kendaraans'));
     }
 
@@ -25,7 +26,8 @@ class KendaraanController extends Controller
             return redirect()->route('login');
         }
 
-        return view('admin.kendaraan.create');
+        $users = User::where('status_aktif', true)->get();
+        return view('admin.kendaraan.create', compact('users'));
     }
 
     public function store(Request $request)
@@ -35,18 +37,19 @@ class KendaraanController extends Controller
         }
 
         $validated = $request->validate([
-            'nomor_polisi' => 'required|string|max:20|unique:kendaraans,nomor_polisi',
-            'jenis_kendaraan' => 'required|in:motor,mobil',
-            'merk' => 'required|string|max:255',
-            'warna' => 'required|string|max:50'
+            'plat_nomor' => 'required|string|max:20|unique:tb_kendaraan,plat_nomor',
+            'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
+            'warna' => 'required|string|max:50',
+            'pemilik' => 'required|string|max:255',
+            'id_user' => 'required|exists:tb_user,id_user'
         ]);
 
         $kendaraan = Kendaraan::create($validated);
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Kendaraan created',
-            'description' => "Admin added vehicle {$kendaraan->nomor_polisi}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menambah kendaraan {$kendaraan->plat_nomor}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil ditambahkan');
@@ -59,7 +62,8 @@ class KendaraanController extends Controller
         }
 
         $kendaraan = Kendaraan::findOrFail($id);
-        return view('admin.kendaraan.edit', compact('kendaraan'));
+        $users = User::where('status_aktif', true)->get();
+        return view('admin.kendaraan.edit', compact('kendaraan', 'users'));
     }
 
     public function update(Request $request, $id)
@@ -71,18 +75,19 @@ class KendaraanController extends Controller
         $kendaraan = Kendaraan::findOrFail($id);
 
         $validated = $request->validate([
-            'nomor_polisi' => 'required|string|max:20|unique:kendaraans,nomor_polisi,' . $id,
-            'jenis_kendaraan' => 'required|in:motor,mobil',
-            'merk' => 'required|string|max:255',
-            'warna' => 'required|string|max:50'
+            'plat_nomor' => 'required|string|max:20|unique:tb_kendaraan,plat_nomor,' . $id . ',id_kendaraan',
+            'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
+            'warna' => 'required|string|max:50',
+            'pemilik' => 'required|string|max:255',
+            'id_user' => 'required|exists:tb_user,id_user'
         ]);
 
         $kendaraan->update($validated);
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Kendaraan updated',
-            'description' => "Admin updated vehicle {$kendaraan->nomor_polisi}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin mengupdate kendaraan {$kendaraan->plat_nomor}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil diupdate');
@@ -95,13 +100,13 @@ class KendaraanController extends Controller
         }
 
         $kendaraan = Kendaraan::findOrFail($id);
-        $nomorPolisi = $kendaraan->nomor_polisi;
+        $platNomor = $kendaraan->plat_nomor;
         $kendaraan->delete();
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Kendaraan deleted',
-            'description' => "Admin deleted vehicle {$nomorPolisi}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menghapus kendaraan {$platNomor}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil dihapus');

@@ -12,28 +12,32 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Admin Parkir',
-                'email' => 'admin@parkir.com',
+                'nama_lengkap' => 'Admin Parkir',
+                'username' => 'admin',
                 'password' => Hash::make('admin123'),
-                'role' => 'admin'
+                'role' => 'admin',
+                'status_aktif' => true
             ],
             [
-                'name' => 'Petugas Parkir 1',
-                'email' => 'petugas1@parkir.com',
+                'nama_lengkap' => 'Petugas Parkir 1',
+                'username' => 'petugas1',
                 'password' => Hash::make('petugas123'),
-                'role' => 'petugas'
+                'role' => 'petugas',
+                'status_aktif' => true
             ],
             [
-                'name' => 'Petugas Parkir 2',
-                'email' => 'petugas2@parkir.com',
+                'nama_lengkap' => 'Petugas Parkir 2',
+                'username' => 'petugas2',
                 'password' => Hash::make('petugas123'),
-                'role' => 'petugas'
+                'role' => 'petugas',
+                'status_aktif' => true
             ],
             [
-                'name' => 'Owner Parkir',
-                'email' => 'owner@parkir.com',
+                'nama_lengkap' => 'Owner Parkir',
+                'username' => 'owner',
                 'password' => Hash::make('owner123'),
-                'role' => 'owner'
+                'role' => 'owner',
+                'status_aktif' => true
             ]
         ];
 

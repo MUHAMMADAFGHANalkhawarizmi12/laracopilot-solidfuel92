@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AreaParkir;
-use App\Models\LogActivity;
+use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 
 class AreaParkirController extends Controller
@@ -36,16 +36,19 @@ class AreaParkirController extends Controller
 
         $validated = $request->validate([
             'nama_area' => 'required|string|max:255',
-            'kapasitas' => 'required|integer|min:1',
-            'lokasi' => 'required|string|max:255'
+            'kapasitas' => 'required|integer|min:1'
         ]);
 
-        $area = AreaParkir::create($validated);
+        $area = AreaParkir::create([
+            'nama_area' => $validated['nama_area'],
+            'kapasitas' => $validated['kapasitas'],
+            'terisi' => 0
+        ]);
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Area parkir created',
-            'description' => "Admin created parking area {$area->nama_area}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menambah area parkir {$area->nama_area}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.area.index')->with('success', 'Area parkir berhasil ditambahkan');
@@ -71,16 +74,15 @@ class AreaParkirController extends Controller
 
         $validated = $request->validate([
             'nama_area' => 'required|string|max:255',
-            'kapasitas' => 'required|integer|min:1',
-            'lokasi' => 'required|string|max:255'
+            'kapasitas' => 'required|integer|min:1'
         ]);
 
         $area->update($validated);
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Area parkir updated',
-            'description' => "Admin updated parking area {$area->nama_area}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin mengupdate area parkir {$area->nama_area}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.area.index')->with('success', 'Area parkir berhasil diupdate');
@@ -96,10 +98,10 @@ class AreaParkirController extends Controller
         $namaArea = $area->nama_area;
         $area->delete();
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'Area parkir deleted',
-            'description' => "Admin deleted parking area {$namaArea}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menghapus area parkir {$namaArea}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.area.index')->with('success', 'Area parkir berhasil dihapus');

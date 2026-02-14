@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\LogActivity;
+use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -36,23 +36,25 @@ class UserController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'nama_lengkap' => 'required|string|max:255',
+            'username' => 'required|string|max:255|unique:tb_user,username',
             'password' => 'required|min:6',
-            'role' => 'required|in:admin,petugas,owner'
+            'role' => 'required|in:admin,petugas,owner',
+            'status_aktif' => 'required|boolean'
         ]);
 
         $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
+            'nama_lengkap' => $validated['nama_lengkap'],
+            'username' => $validated['username'],
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role']
+            'role' => $validated['role'],
+            'status_aktif' => $validated['status_aktif']
         ]);
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'User created',
-            'description' => "Admin created user {$user->name} with role {$user->role}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menambah user {$user->nama_lengkap}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil ditambahkan');
@@ -77,15 +79,17 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $id,
+            'nama_lengkap' => 'required|string|max:255',
+            'username' => 'required|string|max:255|unique:tb_user,username,' . $id . ',id_user',
             'password' => 'nullable|min:6',
-            'role' => 'required|in:admin,petugas,owner'
+            'role' => 'required|in:admin,petugas,owner',
+            'status_aktif' => 'required|boolean'
         ]);
 
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
+        $user->nama_lengkap = $validated['nama_lengkap'];
+        $user->username = $validated['username'];
         $user->role = $validated['role'];
+        $user->status_aktif = $validated['status_aktif'];
         
         if ($request->filled('password')) {
             $user->password = Hash::make($validated['password']);
@@ -93,10 +97,10 @@ class UserController extends Controller
 
         $user->save();
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'User updated',
-            'description' => "Admin updated user {$user->name}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin mengupdate user {$user->nama_lengkap}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil diupdate');
@@ -109,13 +113,13 @@ class UserController extends Controller
         }
 
         $user = User::findOrFail($id);
-        $userName = $user->name;
+        $userName = $user->nama_lengkap;
         $user->delete();
 
-        LogActivity::create([
-            'user_id' => session('user_id'),
-            'activity' => 'User deleted',
-            'description' => "Admin deleted user {$userName}"
+        LogAktivitas::create([
+            'id_user' => session('user_id'),
+            'aktivitas' => "Admin menghapus user {$userName}",
+            'waktu_aktivitas' => now()
         ]);
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil dihapus');
