@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
         $users = [
             [
@@ -16,33 +16,35 @@ class UserSeeder extends Seeder
                 'username' => 'admin',
                 'password' => Hash::make('admin123'),
                 'role' => 'admin',
-                'status_aktif' => true
+                'status_aktif' => true,
             ],
             [
                 'nama_lengkap' => 'Petugas Parkir 1',
                 'username' => 'petugas1',
                 'password' => Hash::make('petugas123'),
                 'role' => 'petugas',
-                'status_aktif' => true
+                'status_aktif' => true,
             ],
             [
                 'nama_lengkap' => 'Petugas Parkir 2',
                 'username' => 'petugas2',
                 'password' => Hash::make('petugas123'),
                 'role' => 'petugas',
-                'status_aktif' => true
+                'status_aktif' => true,
             ],
             [
                 'nama_lengkap' => 'Owner Parkir',
                 'username' => 'owner',
                 'password' => Hash::make('owner123'),
                 'role' => 'owner',
-                'status_aktif' => true
-            ]
+                'status_aktif' => true,
+            ],
         ];
 
         foreach ($users as $user) {
             User::create($user);
         }
+
+        User::factory()->count(16)->create();
     }
 }

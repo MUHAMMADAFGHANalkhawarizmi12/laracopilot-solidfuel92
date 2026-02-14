@@ -36,23 +36,29 @@ class KendaraanController extends Controller
             return redirect()->route('login');
         }
 
-        $validated = $request->validate([
-            'plat_nomor' => 'required|string|max:20|unique:tb_kendaraan,plat_nomor',
+        $request->validate([
+            'plat_nomor' => 'required|string|max:20|unique:kendaraan',
             'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
             'warna' => 'required|string|max:50',
             'pemilik' => 'required|string|max:255',
-            'id_user' => 'required|exists:tb_user,id_user'
+            'id_user' => 'required|exists:users,id_user'
         ]);
 
-        $kendaraan = Kendaraan::create($validated);
+        $kendaraan = Kendaraan::create([
+            'plat_nomor' => strtoupper($request->plat_nomor),
+            'jenis_kendaraan' => $request->jenis_kendaraan,
+            'warna' => $request->warna,
+            'pemilik' => $request->pemilik,
+            'id_user' => $request->id_user
+        ]);
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin menambah kendaraan {$kendaraan->plat_nomor}",
+            'aktivitas' => 'Menambah kendaraan: ' . $kendaraan->plat_nomor,
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil ditambahkan');
+        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil ditambahkan!');
     }
 
     public function edit($id)
@@ -72,25 +78,30 @@ class KendaraanController extends Controller
             return redirect()->route('login');
         }
 
-        $kendaraan = Kendaraan::findOrFail($id);
-
-        $validated = $request->validate([
-            'plat_nomor' => 'required|string|max:20|unique:tb_kendaraan,plat_nomor,' . $id . ',id_kendaraan',
+        $request->validate([
+            'plat_nomor' => 'required|string|max:20|unique:kendaraan,plat_nomor,' . $id . ',id_kendaraan',
             'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
             'warna' => 'required|string|max:50',
             'pemilik' => 'required|string|max:255',
-            'id_user' => 'required|exists:tb_user,id_user'
+            'id_user' => 'required|exists:users,id_user'
         ]);
 
-        $kendaraan->update($validated);
+        $kendaraan = Kendaraan::findOrFail($id);
+        $kendaraan->update([
+            'plat_nomor' => strtoupper($request->plat_nomor),
+            'jenis_kendaraan' => $request->jenis_kendaraan,
+            'warna' => $request->warna,
+            'pemilik' => $request->pemilik,
+            'id_user' => $request->id_user
+        ]);
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin mengupdate kendaraan {$kendaraan->plat_nomor}",
+            'aktivitas' => 'Mengupdate kendaraan: ' . $kendaraan->plat_nomor,
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil diupdate');
+        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil diupdate!');
     }
 
     public function destroy($id)
@@ -105,10 +116,10 @@ class KendaraanController extends Controller
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin menghapus kendaraan {$platNomor}",
+            'aktivitas' => 'Menghapus kendaraan: ' . $platNomor,
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil dihapus');
+        return redirect()->route('admin.kendaraan.index')->with('success', 'Kendaraan berhasil dihapus!');
     }
 }

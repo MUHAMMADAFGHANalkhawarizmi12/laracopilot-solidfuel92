@@ -6,60 +6,54 @@ use Illuminate\Database\Seeder;
 use App\Models\Transaksi;
 use App\Models\Kendaraan;
 use App\Models\AreaParkir;
-use App\Models\User;
 use App\Models\Tarif;
-use Carbon\Carbon;
+use App\Models\User;
 
 class TransaksiSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
         $kendaraans = Kendaraan::all();
         $areas = AreaParkir::all();
-        $petugas = User::where('role', 'petugas')->get();
         $tarifs = Tarif::all();
+        $petugas = User::where('role', 'petugas')->get();
 
-        for ($i = 0; $i < 15; $i++) {
-            $waktuMasuk = Carbon::now()->subDays(rand(1, 10))->subHours(rand(1, 8));
-            $waktuKeluar = (clone $waktuMasuk)->addHours(rand(1, 6));
-            $durasiJam = ceil($waktuKeluar->diffInHours($waktuMasuk));
-            $durasiJam = $durasiJam < 1 ? 1 : $durasiJam;
-            
+        for ($i = 0; $i < 50; $i++) {
             $kendaraan = $kendaraans->random();
-            $tarif = $tarifs->where('jenis_kendaraan', $kendaraan->jenis_kendaraan)->first();
-            $biayaTotal = $tarif->tarif_per_jam * $durasiJam;
-
-            Transaksi::create([
-                'id_kendaraan' => $kendaraan->id_kendaraan,
-                'id_area' => $areas->random()->id_area,
-                'id_user' => $petugas->random()->id_user,
-                'id_tarif' => $tarif->id_tarif,
-                'waktu_masuk' => $waktuMasuk,
-                'waktu_keluar' => $waktuKeluar,
-                'durasi_jam' => $durasiJam,
-                'biaya_total' => $biayaTotal,
-                'status' => 'selesai'
-            ]);
-        }
-
-        for ($i = 0; $i < 5; $i++) {
-            $kendaraan = $kendaraans->random();
-            $tarif = $tarifs->where('jenis_kendaraan', $kendaraan->jenis_kendaraan)->first();
             $area = $areas->random();
-
-            Transaksi::create([
+            
+            $tarifType = match($kendaraan->jenis_kendaraan) {
+                'motor' => 'motor',
+                'mobil' => 'mobil',
+                default => 'lainnya'
+            };
+            $tarif = $tarifs->where('jenis_kendaraan', $tarifType)->first();
+            
+            $waktuMasuk = now()->subDays(rand(0, 30))->subHours(rand(1, 10));
+            $status = rand(1, 10) > 3 ? 'selesai' : 'aktif';
+            
+            $transaksi = [
                 'id_kendaraan' => $kendaraan->id_kendaraan,
                 'id_area' => $area->id_area,
-                'id_user' => $petugas->random()->id_user,
                 'id_tarif' => $tarif->id_tarif,
-                'waktu_masuk' => Carbon::now()->subHours(rand(1, 3)),
-                'waktu_keluar' => null,
-                'durasi_jam' => null,
-                'biaya_total' => null,
-                'status' => 'aktif'
-            ]);
+                'id_user' => $petugas->random()->id_user,
+                'waktu_masuk' => $waktuMasuk,
+                'status' => $status,
+            ];
 
-            $area->increment('terisi');
+            if ($status === 'selesai') {
+                $durasiJam = rand(1, 8);
+                $waktuKeluar = $waktuMasuk->copy()->addHours($durasiJam);
+                $biayaTotal = $tarif->tarif_per_jam * $durasiJam;
+                
+                $transaksi['waktu_keluar'] = $waktuKeluar;
+                $transaksi['durasi_jam'] = $durasiJam;
+                $transaksi['biaya_total'] = $biayaTotal;
+            } else {
+                $area->increment('terisi');
+            }
+
+            Transaksi::create($transaksi);
         }
     }
 }

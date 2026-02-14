@@ -34,20 +34,23 @@ class TarifController extends Controller
             return redirect()->route('login');
         }
 
-        $validated = $request->validate([
+        $request->validate([
             'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
             'tarif_per_jam' => 'required|numeric|min:0'
         ]);
 
-        $tarif = Tarif::create($validated);
+        $tarif = Tarif::create([
+            'jenis_kendaraan' => $request->jenis_kendaraan,
+            'tarif_per_jam' => $request->tarif_per_jam
+        ]);
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin menambah tarif {$tarif->jenis_kendaraan}",
+            'aktivitas' => 'Menambah tarif: ' . ucfirst($tarif->jenis_kendaraan) . ' - Rp ' . number_format($tarif->tarif_per_jam, 0, ',', '.'),
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.tarif.index')->with('success', 'Tarif parkir berhasil ditambahkan');
+        return redirect()->route('admin.tarif.index')->with('success', 'Tarif berhasil ditambahkan!');
     }
 
     public function edit($id)
@@ -66,22 +69,24 @@ class TarifController extends Controller
             return redirect()->route('login');
         }
 
-        $tarif = Tarif::findOrFail($id);
-
-        $validated = $request->validate([
+        $request->validate([
             'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
             'tarif_per_jam' => 'required|numeric|min:0'
         ]);
 
-        $tarif->update($validated);
+        $tarif = Tarif::findOrFail($id);
+        $tarif->update([
+            'jenis_kendaraan' => $request->jenis_kendaraan,
+            'tarif_per_jam' => $request->tarif_per_jam
+        ]);
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin mengupdate tarif {$tarif->jenis_kendaraan}",
+            'aktivitas' => 'Mengupdate tarif: ' . ucfirst($tarif->jenis_kendaraan),
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.tarif.index')->with('success', 'Tarif parkir berhasil diupdate');
+        return redirect()->route('admin.tarif.index')->with('success', 'Tarif berhasil diupdate!');
     }
 
     public function destroy($id)
@@ -91,15 +96,15 @@ class TarifController extends Controller
         }
 
         $tarif = Tarif::findOrFail($id);
-        $jenisKendaraan = $tarif->jenis_kendaraan;
+        $tarifName = ucfirst($tarif->jenis_kendaraan);
         $tarif->delete();
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Admin menghapus tarif {$jenisKendaraan}",
+            'aktivitas' => 'Menghapus tarif: ' . $tarifName,
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('admin.tarif.index')->with('success', 'Tarif parkir berhasil dihapus');
+        return redirect()->route('admin.tarif.index')->with('success', 'Tarif berhasil dihapus!');
     }
 }

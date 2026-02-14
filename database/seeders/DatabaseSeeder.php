@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
             TarifSeeder::class,
             AreaParkirSeeder::class,
             KendaraanSeeder::class,
-            TransaksiSeeder::class
+            TransaksiSeeder::class,
         ]);
     }
 }

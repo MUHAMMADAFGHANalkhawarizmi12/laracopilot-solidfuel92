@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
 
 class RekapController extends Controller
 {
@@ -18,7 +17,7 @@ class RekapController extends Controller
         $transaksis = Transaksi::with(['kendaraan', 'areaParkir', 'user'])
             ->where('status', 'selesai')
             ->orderBy('waktu_keluar', 'desc')
-            ->paginate(15);
+            ->paginate(20);
 
         $totalRevenue = Transaksi::where('status', 'selesai')->sum('biaya_total');
 
@@ -34,33 +33,33 @@ class RekapController extends Controller
         $query = Transaksi::with(['kendaraan', 'areaParkir', 'user'])
             ->where('status', 'selesai');
 
-        if ($request->filled('start_date')) {
-            $query->whereDate('waktu_keluar', '>=', $request->start_date);
-        }
-
-        if ($request->filled('end_date')) {
-            $query->whereDate('waktu_keluar', '<=', $request->end_date);
-        }
-
-        if ($request->filled('period')) {
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $query->whereBetween('waktu_keluar', [
+                $request->start_date . ' 00:00:00',
+                $request->end_date . ' 23:59:59'
+            ]);
+        } elseif ($request->filled('period')) {
             switch ($request->period) {
                 case 'today':
                     $query->whereDate('waktu_keluar', today());
                     break;
                 case 'week':
-                    $query->whereBetween('waktu_keluar', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
+                    $query->whereBetween('waktu_keluar', [
+                        now()->startOfWeek(),
+                        now()->endOfWeek()
+                    ]);
                     break;
                 case 'month':
-                    $query->whereMonth('waktu_keluar', Carbon::now()->month)
-                          ->whereYear('waktu_keluar', Carbon::now()->year);
+                    $query->whereMonth('waktu_keluar', now()->month)
+                        ->whereYear('waktu_keluar', now()->year);
                     break;
                 case 'year':
-                    $query->whereYear('waktu_keluar', Carbon::now()->year);
+                    $query->whereYear('waktu_keluar', now()->year);
                     break;
             }
         }
 
-        $transaksis = $query->orderBy('waktu_keluar', 'desc')->paginate(15);
+        $transaksis = $query->orderBy('waktu_keluar', 'desc')->paginate(20);
         $totalRevenue = $query->sum('biaya_total');
 
         return view('owner.rekap.index', compact('transaksis', 'totalRevenue'));

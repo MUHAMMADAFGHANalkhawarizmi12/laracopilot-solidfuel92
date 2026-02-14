@@ -9,7 +9,6 @@ use App\Models\AreaParkir;
 use App\Models\Tarif;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
 
 class TransaksiController extends Controller
 {
@@ -19,8 +18,8 @@ class TransaksiController extends Controller
             return redirect()->route('login');
         }
 
-        $transaksis = Transaksi::with(['kendaraan', 'areaParkir'])
-            ->orderBy('created_at', 'desc')
+        $transaksis = Transaksi::with(['kendaraan', 'areaParkir', 'tarif'])
+            ->orderBy('waktu_masuk', 'desc')
             ->paginate(15);
 
         return view('petugas.transaksi.index', compact('transaksis'));
@@ -33,7 +32,7 @@ class TransaksiController extends Controller
         }
 
         $kendaraans = Kendaraan::all();
-        $areas = AreaParkir::where('terisi', '<', AreaParkir::raw('kapasitas'))->get();
+        $areas = AreaParkir::whereRaw('terisi < kapasitas')->get();
         $tarifs = Tarif::all();
 
         return view('petugas.transaksi.create', compact('kendaraans', 'areas', 'tarifs'));
@@ -45,22 +44,21 @@ class TransaksiController extends Controller
             return redirect()->route('login');
         }
 
-        $validated = $request->validate([
-            'id_kendaraan' => 'required|exists:tb_kendaraan,id_kendaraan',
-            'id_area' => 'required|exists:tb_area_parkir,id_area',
-            'id_tarif' => 'required|exists:tb_tarif,id_tarif'
+        $request->validate([
+            'id_kendaraan' => 'required|exists:kendaraan,id_kendaraan',
+            'id_area' => 'required|exists:area_parkir,id_area',
+            'id_tarif' => 'required|exists:tarif,id_tarif'
         ]);
 
-        $area = AreaParkir::findOrFail($validated['id_area']);
-        
+        $area = AreaParkir::findOrFail($request->id_area);
         if ($area->terisi >= $area->kapasitas) {
-            return back()->withErrors(['id_area' => 'Area parkir penuh'])->withInput();
+            return back()->withErrors(['id_area' => 'Area parkir sudah penuh!']);
         }
 
         $transaksi = Transaksi::create([
-            'id_kendaraan' => $validated['id_kendaraan'],
-            'id_area' => $validated['id_area'],
-            'id_tarif' => $validated['id_tarif'],
+            'id_kendaraan' => $request->id_kendaraan,
+            'id_area' => $request->id_area,
+            'id_tarif' => $request->id_tarif,
             'id_user' => session('user_id'),
             'waktu_masuk' => now(),
             'status' => 'aktif'
@@ -68,13 +66,14 @@ class TransaksiController extends Controller
 
         $area->increment('terisi');
 
+        $kendaraan = Kendaraan::find($request->id_kendaraan);
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Petugas memproses check-in transaksi #{$transaksi->id_parkir}",
+            'aktivitas' => 'Check-in kendaraan: ' . $kendaraan->plat_nomor . ' di ' . $area->nama_area,
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('petugas.transaksi.index')->with('success', 'Kendaraan berhasil masuk parkir');
+        return redirect()->route('petugas.transaksi.index')->with('success', 'Kendaraan berhasil di-check-in!');
     }
 
     public function checkout($id)
@@ -85,30 +84,31 @@ class TransaksiController extends Controller
 
         $transaksi = Transaksi::with(['kendaraan', 'areaParkir', 'tarif'])->findOrFail($id);
 
-        if ($transaksi->status === 'selesai') {
-            return redirect()->route('petugas.transaksi.index')->with('error', 'Transaksi sudah selesai');
+        if ($transaksi->status !== 'aktif') {
+            return redirect()->route('petugas.transaksi.index')
+                ->with('error', 'Transaksi sudah selesai!');
         }
 
         return view('petugas.transaksi.checkout', compact('transaksi'));
     }
 
-    public function processCheckout(Request $request, $id)
+    public function processCheckout($id)
     {
         if (!session('user_logged_in') || session('user_role') !== 'petugas') {
             return redirect()->route('login');
         }
 
-        $transaksi = Transaksi::with(['kendaraan', 'tarif', 'areaParkir'])->findOrFail($id);
+        $transaksi = Transaksi::with(['kendaraan', 'areaParkir', 'tarif'])->findOrFail($id);
 
-        if ($transaksi->status === 'selesai') {
-            return redirect()->route('petugas.transaksi.index')->with('error', 'Transaksi sudah selesai');
+        if ($transaksi->status !== 'aktif') {
+            return redirect()->route('petugas.transaksi.index')
+                ->with('error', 'Transaksi sudah selesai!');
         }
 
         $waktuKeluar = now();
-        $waktuMasuk = Carbon::parse($transaksi->waktu_masuk);
+        $waktuMasuk = $transaksi->waktu_masuk;
         $durasiJam = ceil($waktuKeluar->diffInHours($waktuMasuk));
         $durasiJam = $durasiJam < 1 ? 1 : $durasiJam;
-
         $biayaTotal = $transaksi->tarif->tarif_per_jam * $durasiJam;
 
         $transaksi->update([
@@ -122,20 +122,26 @@ class TransaksiController extends Controller
 
         LogAktivitas::create([
             'id_user' => session('user_id'),
-            'aktivitas' => "Petugas memproses check-out transaksi #{$transaksi->id_parkir}",
+            'aktivitas' => 'Check-out kendaraan: ' . $transaksi->kendaraan->plat_nomor . ' - Rp ' . number_format($biayaTotal, 0, ',', '.'),
             'waktu_aktivitas' => now()
         ]);
 
-        return redirect()->route('petugas.transaksi.struk', $transaksi->id_parkir);
+        return redirect()->route('petugas.transaksi.struk', $transaksi->id_parkir)
+            ->with('success', 'Kendaraan berhasil di-check-out!');
     }
 
-    public function printStruk($id)
+    public function struk($id)
     {
         if (!session('user_logged_in') || session('user_role') !== 'petugas') {
             return redirect()->route('login');
         }
 
-        $transaksi = Transaksi::with(['kendaraan', 'areaParkir', 'user', 'tarif'])->findOrFail($id);
+        $transaksi = Transaksi::with(['kendaraan', 'areaParkir', 'tarif', 'user'])->findOrFail($id);
+
+        if ($transaksi->status !== 'selesai') {
+            return redirect()->route('petugas.transaksi.index')
+                ->with('error', 'Transaksi belum selesai!');
+        }
 
         return view('petugas.transaksi.struk', compact('transaksi'));
     }

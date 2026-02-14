@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
-use Carbon\Carbon;
 
 class OwnerController extends Controller
 {
@@ -14,23 +13,26 @@ class OwnerController extends Controller
             return redirect()->route('login');
         }
 
-        $todayRevenue = Transaksi::whereDate('waktu_keluar', today())
-            ->where('status', 'selesai')
+        $todayRevenue = Transaksi::where('status', 'selesai')
+            ->whereDate('waktu_keluar', today())
             ->sum('biaya_total');
 
-        $monthRevenue = Transaksi::whereMonth('waktu_keluar', Carbon::now()->month)
-            ->whereYear('waktu_keluar', Carbon::now()->year)
-            ->where('status', 'selesai')
+        $monthRevenue = Transaksi::where('status', 'selesai')
+            ->whereMonth('waktu_keluar', now()->month)
+            ->whereYear('waktu_keluar', now()->year)
             ->sum('biaya_total');
 
-        $yearRevenue = Transaksi::whereYear('waktu_keluar', Carbon::now()->year)
-            ->where('status', 'selesai')
+        $yearRevenue = Transaksi::where('status', 'selesai')
+            ->whereYear('waktu_keluar', now()->year)
             ->sum('biaya_total');
 
         $totalTransactions = Transaksi::where('status', 'selesai')->count();
 
         return view('owner.dashboard', compact(
-            'todayRevenue', 'monthRevenue', 'yearRevenue', 'totalTransactions'
+            'todayRevenue',
+            'monthRevenue',
+            'yearRevenue',
+            'totalTransactions'
         ));
     }
 }
